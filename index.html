@@ -1,0 +1,39 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Угадай бренд по цветам</title>
+<style>*{box-sizing:border-box}:root{--blue:#ff9f45;--violet:#ff4fa3;--mint:#6ee7b7;--peach:#ffc48a;--muted:#ffffff8f}
+body{margin:0;min-height:100vh;padding:24px 14px 40px;font:16px/1.45 -apple-system,'Segoe UI',sans-serif;color:#fff;background:radial-gradient(600px at 5% 0,#ff9f4540,transparent),radial-gradient(600px at 100% 35%,#ff4fa333,transparent),radial-gradient(600px at 20% 100%,#ffd93d2e,transparent),#160a06;background-attachment:fixed}
+main{max-width:540px;margin:auto}h1{font-size:30px;margin:8px 0 4px}h2{font-size:17px;margin:0 0 10px}[hidden]{display:none!important}
+.glass{background:linear-gradient(145deg,#ffffff1a,#ffffff08);border:1px solid #ffffff24;border-radius:30px;padding:20px;margin:14px 0;backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px #ffffff38,0 22px 50px #0007;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:#fff;background:#ffffff14;border:1px solid #ffffff26;border-radius:16px;padding:11px 15px}
+input,textarea,select{width:100%;margin:5px 0 12px}option{color:#000}textarea{height:170px}
+button{cursor:pointer;transition:transform .15s}button:active{transform:scale(.96)}button.on,button.main{background:linear-gradient(135deg,var(--blue),var(--violet));border-color:transparent;color:#160a06;font-weight:700}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}.muted{color:var(--muted);font-size:14px}.top{display:flex;justify-content:flex-end;gap:6px}
+progress{width:100%;height:8px;accent-color:var(--mint)}
+.swatches{display:flex;gap:10px;height:180px}.swatches div{flex:1;border-radius:22px;border:1px solid #ffffff40}.answers button{width:100%;margin:5px 0}.answers .right,.answers .wrong{opacity:1}.right{background:var(--mint)!important;color:#160a06!important}.wrong{background:#ff7a8a!important;color:#160a06!important}</style>
+<main><h1>Угадай бренд по цветам</h1><p class="muted">5 раундов в день. Цвета приблизительные.</p>
+<section class="glass"><p id="step" class="muted"></p><div class="swatches" id="sw"></div><div class="answers" id="answers"></div>
+<div class="row"><button class="main" id="next" hidden>Дальше</button><button id="share" hidden>Скопировать результат</button><button id="free" hidden>Играть ещё</button></div><p class="muted" id="msg"></p></section></main>
+<script>
+// add your own brands here: ['Name', ['#color', '#color']]
+const B=[['McDonald’s',['#DA291C','#FFC72C']],['IKEA',['#0058A3','#FFDB00']],['Google',['#4285F4','#EA4335','#FBBC05','#34A853']],['Starbucks',['#00704A','#FFFFFF']],['FedEx',['#4D148C','#FF6600']],['Netflix',['#E50914','#000000']],['Spotify',['#1DB954','#191414']],['Mastercard',['#EB001B','#F79E1B']],['Pepsi',['#004B93','#EE2737','#FFFFFF']],['Instagram',['#833AB4','#E1306C','#FCAF45']],['Telegram',['#26A5E4','#FFFFFF']],['Twitch',['#9146FF','#FFFFFF']]];
+const $=id=>document.getElementById(id),today=new Date().toLocaleDateString('ru');
+let rnd,round,score,marks,set;
+// same seed = same daily round for everyone
+function seeded(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let daily=true;
+function start(seed){rnd=seeded(seed);set=mix(B).slice(0,5);round=0;score=0;marks='';$('share').hidden=$('free').hidden=true;show()}
+function show(){
+  const [name,colors]=set[round];$('step').textContent=`Раунд ${round+1} из 5 · очки: ${score}`;$('next').hidden=true;$('msg').textContent='';
+  $('sw').replaceChildren(...colors.map(c=>{const d=document.createElement('div');d.style.background=c;return d}));
+  const options=mix([name,...mix(B.filter(b=>b[0]!==name)).slice(0,3).map(b=>b[0])]);
+  $('answers').replaceChildren(...options.map(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>pick(b,name);return b}))}
+function pick(btn,name){
+  const ok=btn.textContent===name;score+=ok;marks+=ok?'🟩':'🟥';
+  $('answers').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===name)b.classList.add('right')});if(!ok)btn.classList.add('wrong');
+  $('step').textContent=`Раунд ${round+1} из 5 · очки: ${score}`;
+  if(round<4)$('next').hidden=false;else{$('msg').textContent=`Итог: ${score} из 5`;$('share').hidden=$('free').hidden=false}}
+$('next').onclick=()=>{round++;show()};
+$('free').onclick=()=>{daily=false;start(String(Math.random()))};
+$('share').onclick=()=>{const text=`Угадай бренд по цветам ${daily?today:''}\n${marks} ${score}/5\n${location.href}`;navigator.clipboard.writeText(text).then(()=>$('msg').textContent='Скопировано',()=>prompt('',text))};
+start(today);
+</script></html>
